@@ -6,6 +6,7 @@ export function More() {
   const { t } = useI18n();
   const items = [
     { to: '/schedule', icon: '🗓', label: t('weeklySchedule'), hint: t('weeklyScheduleHint') },
+    { to: '/notes', icon: '📌', label: t('notesTitle'), hint: t('notesHint2') },
     { to: '/logs', icon: '📝', label: t('lessonLog'), hint: t('lessonLogHint') },
     { to: '/settings', icon: '⚙️', label: t('settings'), hint: t('settingsHint') },
   ];

@@ -19,7 +19,7 @@ export function StudentForm() {
   const [newAddress, setNewAddress] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => { if (existing) setS(existing); }, [existing]);
+  useEffect(() => { if (existing) setS({ ...existing, homePlaceId: existing.homePlaceId || NEW }); }, [existing]);
 
   const schools = places.filter((p) => p.kind === 'school' || p.kind === 'other');
   const homes = places.filter((p) => p.kind === 'home' || p.kind === 'other');
@@ -28,11 +28,11 @@ export function StudentForm() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!s.name.trim()) return setError(t('errNameRequired'));
-    if (!s.schoolId) return setError(t('errSchoolRequired'));
     let homePlaceId = s.homePlaceId;
     if (homePlaceId === NEW) {
-      if (!newAddress.trim()) return setError(t('errAddressRequired'));
-      homePlaceId = await savePlace({ id: '', name: t('homeOf', { name: s.name.trim() }), kind: 'home', address: newAddress.trim() });
+      homePlaceId = newAddress.trim()
+        ? await savePlace({ id: '', name: t('homeOf', { name: s.name.trim() }), kind: 'home', address: newAddress.trim() })
+        : '';
     }
     const savedId = await saveStudent({ ...s, name: s.name.trim(), homePlaceId });
     nav(`/students/${savedId}`, { replace: true });
@@ -47,29 +47,33 @@ export function StudentForm() {
       <Field label={t('nameKana')}><input value={s.nameKana ?? ''} onChange={(e) => set('nameKana', e.target.value)} autoComplete="off" /></Field>
       <Field group label={t('program')}>
         <Segmented<Program> value={s.program} onChange={(v) => set('program', v)}
-          options={[{ value: 'english', label: t('programEnglish') }, { value: 'support', label: t('programSupport') }]} />
+          options={[{ value: 'english', label: t('programEnglish') }, { value: 'support', label: t('programSupport') }, { value: 'pickup', label: t('programPickup') }]} />
       </Field>
-      <p className="muted small">{s.program === 'english' ? t('programEnglishHint') : t('programSupportHint')}</p>
-      <Field label={t('school') + ' *'}>
+      <p className="muted small">{s.program === 'english' ? t('programEnglishHint') : s.program === 'support' ? t('programSupportHint') : t('programPickupHint')}</p>
+      <Field label={t('school')}>
         <select value={s.schoolId} onChange={(e) => set('schoolId', e.target.value)}>
-          <option value="">{t('choose')}</option>
+          <option value="">{t('notKnownYet')}</option>
           {schools.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </Field>
       {schools.length === 0 && <Link className="chip-link" to="/places/new?kind=school">＋ {t('addSchoolFirst')}</Link>}
-      <Field label={t('dropoffPlace') + ' *'}>
+      <Field label={t('dropoffPlace')}>
         <select value={s.homePlaceId} onChange={(e) => set('homePlaceId', e.target.value)}>
           <option value={NEW}>＋ {t('newAddress')}</option>
           {homes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </Field>
       {s.homePlaceId === NEW ? (
-        <Field label={t('dropoffAddress') + ' *'}><input value={newAddress} onChange={(e) => setNewAddress(e.target.value)} /></Field>
+        <Field label={t('dropoffAddress')} hint={t('leaveEmptyIfUnknown')}><input value={newAddress} onChange={(e) => setNewAddress(e.target.value)} /></Field>
       ) : selectedHome && <p className="muted small">{selectedHome.address} · <Link to={`/places/${selectedHome.id}/edit`}>{t('editAddress')}</Link></p>}
+      <Field label={t('usualSchedule')}><input value={s.usualSchedule ?? ''} onChange={(e) => set('usualSchedule', e.target.value)} placeholder={t('usualSchedulePlaceholder')} /></Field>
       <Field label={t('parentName')}><input value={s.parentName} onChange={(e) => set('parentName', e.target.value)} /></Field>
       <Field label={t('parentPhone')}><input type="tel" inputMode="tel" value={s.parentPhone} onChange={(e) => set('parentPhone', e.target.value)} /></Field>
       <Field label={t('notes')} hint={t('notesHint')}>
         <input value={s.notes} maxLength={120} onChange={(e) => set('notes', e.target.value)} placeholder={t('notesPlaceholder')} />
+      </Field>
+      <Field label={t('teachingNotes')} hint={t('teachingNotesHint')}>
+        <textarea rows={3} value={s.teachingNotes ?? ''} onChange={(e) => set('teachingNotes', e.target.value)} />
       </Field>
       {error && <div className="error">{error}</div>}
       <button className="btn btn-primary btn-big" type="submit">{t('save')}</button>

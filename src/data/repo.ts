@@ -10,12 +10,14 @@ import { buildDemoData } from './demo';
 import { newId, validateBackup, type ValidationResult } from './importExport';
 import { buildDayPlan, type DayPlan } from './plan';
 import type {
-  BackupFile, DayOverride, LessonLog, Place, RunEvent, RunEventKind, Student, WeeklyEntry,
+  BackupFile, DayNote, DayOverride, LessonLog, Place, Ride, RunEvent, RunEventKind, Session, Student, WeeklyEntry,
 } from './types';
 
 export { newId };
 
-const ALL_TABLES = () => [db.places, db.students, db.weekly, db.overrides, db.logs, db.events, db.meta];
+const ALL_TABLES = () => [db.places, db.students, db.weekly, db.overrides, db.logs, db.events, db.meta, db.rides, db.sessions, db.notes];
+/** The schedule (what the "Update schedule" import replaces). Logs and pickup history are kept. */
+const SCHEDULE_TABLES = () => [db.places, db.students, db.weekly, db.overrides, db.rides, db.sessions, db.notes];
 
 // ── Reading (React hooks, update live when data changes) ─────────────────────
 
@@ -59,16 +61,61 @@ export function useIsDemo(): boolean {
   return useLiveQuery(async () => (await db.meta.get('isDemo'))?.value === true, []) ?? false;
 }
 
+export function useMyName(): string | undefined {
+  return useLiveQuery(async () => ((await db.meta.get('myName'))?.value as string | undefined) ?? '', []);
+}
+
+export async function setMyName(name: string): Promise<void> {
+  await db.meta.put({ key: 'myName', value: name.trim() });
+}
+
 async function planFor(dates: string[]): Promise<DayPlan[]> {
-  const [weekly, overrides, students, places, events, logs] = await Promise.all([
+  const [weekly, overrides, students, places, events, logs, rides, sessions, notes, myName] = await Promise.all([
     db.weekly.toArray(),
     db.overrides.where('date').anyOf(dates).toArray(),
     db.students.toArray(),
     db.places.toArray(),
     db.events.where('date').anyOf(dates).toArray(),
     db.logs.where('date').anyOf(dates).toArray(),
+    db.rides.where('date').anyOf(dates).toArray(),
+    db.sessions.where('date').anyOf(dates).toArray(),
+    db.notes.toArray(),
+    db.meta.get('myName'),
   ]);
-  return dates.map((date) => buildDayPlan({ date, weekly, overrides, students, places, events, logs }));
+  return dates.map((date) => buildDayPlan({
+    date, weekly, overrides, students, places, events, logs, rides, sessions, notes, myName: myName?.value as string | undefined,
+  }));
+}
+
+export function useRide(id: string | undefined): Ride | null | undefined {
+  return useLiveQuery(async () => (id ? (await db.rides.get(id)) ?? null : null), [id]);
+}
+
+export function useSession(id: string | undefined): Session | null | undefined {
+  return useLiveQuery(async () => (id ? (await db.sessions.get(id)) ?? null : null), [id]);
+}
+
+export function useNotes(): DayNote[] | undefined {
+  return useLiveQuery(async () => (await db.notes.toArray()).sort((a, b) => (a.from ?? '').localeCompare(b.from ?? '')), []);
+}
+
+export function useNote(id: string | undefined): DayNote | null | undefined {
+  return useLiveQuery(async () => (id ? (await db.notes.get(id)) ?? null : null), [id]);
+}
+
+/** Dated runs and lessons for a student from a date on. */
+export function useStudentUpcoming(studentId: string | undefined, fromDate: string) {
+  return useLiveQuery(async () => {
+    if (!studentId) return { rides: [] as Ride[], sessions: [] as Session[] };
+    const [rides, sessions] = await Promise.all([
+      db.rides.where('studentIds').equals(studentId).filter((r) => r.date >= fromDate).toArray(),
+      db.sessions.where('studentIds').equals(studentId).filter((x) => x.date >= fromDate).toArray(),
+    ]);
+    return {
+      rides: rides.sort((a, b) => a.date.localeCompare(b.date) || a.pickupTime.localeCompare(b.pickupTime)),
+      sessions: sessions.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)),
+    };
+  }, [studentId, fromDate]);
 }
 
 export function useDayPlan(date: string): DayPlan | undefined {
@@ -103,11 +150,13 @@ export function useStudentHistory(studentId: string | undefined): StudentHistory
 
 /** Counts of things that use a place (to block deleting a place that is in use). */
 export async function placeUsage(placeId: string): Promise<number> {
-  const [s, w] = await Promise.all([
+  const [s, w, r, x] = await Promise.all([
     db.students.filter((x) => x.schoolId === placeId || x.homePlaceId === placeId).count(),
     db.weekly.filter((x) => x.pickupPlaceId === placeId || x.dropoffPlaceId === placeId || x.lessonLocationId === placeId).count(),
+    db.rides.filter((x) => x.pickupPlaceId === placeId).count(),
+    db.sessions.filter((x) => x.locationId === placeId).count(),
   ]);
-  return s + w;
+  return s + w + r + x;
 }
 
 // ── Writing ──────────────────────────────────────────────────────────────────
@@ -157,6 +206,36 @@ export async function deleteOverride(id: string): Promise<void> {
   await db.overrides.delete(id);
 }
 
+export async function saveRide(r: Ride): Promise<string> {
+  const id = r.id || newId('r');
+  await db.rides.put({ ...r, id });
+  return id;
+}
+
+export async function deleteRide(id: string): Promise<void> {
+  await db.rides.delete(id);
+}
+
+export async function saveSession(x: Session): Promise<string> {
+  const id = x.id || newId('c');
+  await db.sessions.put({ ...x, id });
+  return id;
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  await db.sessions.delete(id);
+}
+
+export async function saveNote(n: DayNote): Promise<string> {
+  const id = n.id || newId('n');
+  await db.notes.put({ ...n, id });
+  return id;
+}
+
+export async function deleteNote(id: string): Promise<void> {
+  await db.notes.delete(id);
+}
+
 /** Tap "✓ Picked up" / "✓ Dropped off": stores the current time. */
 export async function markDone(date: string, studentId: string, kind: RunEventKind): Promise<void> {
   const existing = await db.events.where('[date+studentId]').equals([date, studentId]).filter((e) => e.kind === kind).count();
@@ -181,13 +260,15 @@ export async function deleteLessonLog(id: string): Promise<void> {
 // ── Backup, demo, reset ──────────────────────────────────────────────────────
 
 export async function exportAll(): Promise<BackupFile> {
-  const [places, students, weeklySchedule, overrides, lessonLogs, runEvents, isDemo] = await Promise.all([
+  const [places, students, weeklySchedule, overrides, lessonLogs, runEvents, isDemo, rides, sessions, notes, myName] = await Promise.all([
     db.places.toArray(), db.students.toArray(), db.weekly.toArray(), db.overrides.toArray(),
     db.logs.toArray(), db.events.toArray(), db.meta.get('isDemo'),
+    db.rides.toArray(), db.sessions.toArray(), db.notes.toArray(), db.meta.get('myName'),
   ]);
   return {
     format: 'school-run', version: 1, exportedAt: new Date().toISOString(), isDemo: isDemo?.value === true,
-    places, students, weeklySchedule, overrides, lessonLogs, runEvents,
+    myName: (myName?.value as string | undefined) || undefined,
+    places, students, weeklySchedule, overrides, lessonLogs, runEvents, rides, sessions, notes,
   };
 }
 
@@ -195,21 +276,31 @@ export function checkImport(raw: unknown): ValidationResult {
   return validateBackup(raw);
 }
 
+export type ImportMode = 'replace' | 'schedule' | 'merge';
+
 /**
- * Write validated data. mode "replace" deletes everything first;
- * mode "merge" adds new records and updates ones with the same id.
+ * Write validated data.
+ * - replace:  delete everything first.
+ * - schedule: replace students, places and the whole schedule, but KEEP lesson logs and
+ *             pickup/drop-off history (use this to re-import an updated schedule).
+ * - merge:    add new records and update ones with the same id.
  */
-export async function importData(data: NonNullable<ValidationResult['data']>, mode: 'replace' | 'merge'): Promise<void> {
+export async function importData(data: NonNullable<ValidationResult['data']>, mode: ImportMode): Promise<void> {
   await db.transaction('rw', ALL_TABLES(), async () => {
     if (mode === 'replace') await Promise.all(ALL_TABLES().map((t) => t.clear()));
+    if (mode === 'schedule') await Promise.all(SCHEDULE_TABLES().map((t) => t.clear()));
     await db.places.bulkPut(data.places);
     await db.students.bulkPut(data.students);
     await db.weekly.bulkPut(data.weeklySchedule);
     await db.overrides.bulkPut(data.overrides);
     await db.logs.bulkPut(data.lessonLogs);
     await db.events.bulkPut(data.runEvents);
+    await db.rides.bulkPut(data.rides);
+    await db.sessions.bulkPut(data.sessions);
+    await db.notes.bulkPut(data.notes);
+    if (data.myName) await db.meta.put({ key: 'myName', value: data.myName });
     // Real data replaces demo data → badge off. Merging into demo keeps it on.
-    if (mode === 'replace') await db.meta.put({ key: 'isDemo', value: data.isDemo });
+    if (mode !== 'merge') await db.meta.put({ key: 'isDemo', value: data.isDemo });
   });
 }
 

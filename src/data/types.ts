@@ -1,8 +1,9 @@
 // All data shapes used by the app. Times are "HH:MM" (24h), dates are "YYYY-MM-DD" (local).
 
 export type PlaceKind = 'school' | 'home' | 'lessonLocation' | 'other';
-export type Program = 'english' | 'support';
-export type Subject = 'english' | 'programming';
+/** english = English only (Knock class), support = HOME BASE lessons, pickup = pickup only */
+export type Program = 'english' | 'support' | 'pickup';
+export type Subject = 'english' | 'programming' | 'event';
 /** 1 = Monday … 7 = Sunday (ISO weekday) */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
@@ -13,17 +14,24 @@ export interface Place {
   address: string;
   /** Optional custom map link. If empty, a Google Maps search for the address is used. */
   mapsUrl?: string;
+  phone?: string;
   note?: string;
 }
 
 export interface Student {
   id: string;
   name: string;
+  /** Name in Japanese (kanji or kana). */
   nameKana?: string;
+  /** School / pickup place. Empty string = not known yet. */
   schoolId: string;
   program: Program;
-  /** Drop-off place (usually the student's home). */
+  /** Drop-off place (usually the student's home). Empty string = not known yet. */
   homePlaceId: string;
+  /** e.g. "English · Mon, Wed" */
+  usualSchedule?: string;
+  /** How they learn best, progress, etc. */
+  teachingNotes?: string;
   parentName: string;
   parentPhone: string;
   /** Short practical notes only, e.g. "front seat". */
@@ -83,6 +91,45 @@ export interface LessonLog {
   note: string;
 }
 
+/**
+ * A dated run: a group of kids picked up at one time and place.
+ * pickedUpBy / droppedOffBy are staff names as written in the schedule ("Alex", "Ken, Alex").
+ * The app shows a leg on "Today" when it contains the user's own name (Settings → Your name).
+ */
+export interface Ride {
+  id: string;
+  date: string;
+  pickupTime: string;
+  studentIds: string[];
+  pickupPlaceId?: string;
+  pickedUpBy: string;
+  droppedOffBy: string;
+  /** Usually after the lesson; empty = 18:00 */
+  dropoffTime?: string;
+  note?: string;
+}
+
+/** A dated lesson, class or event (e.g. the Knock English class on 12/14). */
+export interface Session {
+  id: string;
+  date: string;
+  locationId: string;
+  start: string;
+  end: string;
+  subject: Subject;
+  title?: string;
+  studentIds: string[];
+  note?: string;
+}
+
+/** A note for a day or a date range (closures, parties, working hours) or a general note (no dates). */
+export interface DayNote {
+  id: string;
+  from?: string;
+  to?: string;
+  text: string;
+}
+
 export type RunEventKind = 'pickup' | 'dropoff';
 
 export interface RunEvent {
@@ -111,4 +158,9 @@ export interface BackupFile {
   overrides?: DayOverride[];
   lessonLogs?: LessonLog[];
   runEvents?: RunEvent[];
+  rides?: Ride[];
+  sessions?: Session[];
+  notes?: DayNote[];
+  /** The user's own name as written in pickedUpBy / droppedOffBy. */
+  myName?: string;
 }

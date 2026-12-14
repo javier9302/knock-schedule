@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
-import { checkImport, exportAll, importData, loadDemoData, useIsDemo, wipeAll } from '../data/repo';
+import { checkImport, exportAll, importData, loadDemoData, setMyName, useIsDemo, useMyName, wipeAll, type ImportMode } from '../data/repo';
 import { todayISO } from '../data/dates';
 import type { ValidationResult } from '../data/importExport';
-import { ConfirmButton, PageHeader, Segmented } from '../components/ui';
+import { ConfirmButton, Field, PageHeader, Segmented } from '../components/ui';
 
 export function Settings() {
   const { t, lang, setLang } = useI18n();
@@ -11,6 +11,9 @@ export function Settings() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<ValidationResult | null>(null);
   const [message, setMessage] = useState('');
+  const savedName = useMyName();
+  const [name, setName] = useState('');
+  useEffect(() => { if (savedName !== undefined) setName(savedName); }, [savedName]);
 
   const doExport = async () => {
     const data = await exportAll();
@@ -38,7 +41,7 @@ export function Settings() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const doImport = async (mode: 'replace' | 'merge') => {
+  const doImport = async (mode: ImportMode) => {
     if (!pending?.data) return;
     await importData(pending.data, mode);
     setPending(null);
@@ -53,6 +56,15 @@ export function Settings() {
       <section className="card settings-block">
         <h2>{t('language')}</h2>
         <Segmented value={lang} onChange={setLang} options={[{ value: 'en', label: 'English' }, { value: 'ja', label: '日本語' }]} />
+      </section>
+
+      <section className="card settings-block">
+        <h2>{t('yourName')}</h2>
+        <p className="muted small">{t('yourNameHint')}</p>
+        <form className="row" onSubmit={async (e) => { e.preventDefault(); await setMyName(name); setMessage(t('saved')); }}>
+          <Field label={t('name')}><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex" /></Field>
+          <button className="btn btn-primary" type="submit">{t('save')}</button>
+        </form>
       </section>
 
       <section className="card settings-block">
@@ -75,6 +87,9 @@ export function Settings() {
               students: pending.data.students.length, places: pending.data.places.length, slots: pending.data.weeklySchedule.length,
               logs: pending.data.lessonLogs.length, events: pending.data.runEvents.length,
             })}</p>
+            <p>{t('importCounts2', { rides: pending.data.rides.length, sessions: pending.data.sessions.length, notes: pending.data.notes.length })}</p>
+            <button className="btn btn-primary btn-block" onClick={() => doImport('schedule')}>{t('importSchedule')}</button>
+            <p className="muted small">{t('importScheduleHint')}</p>
             <button className="btn btn-danger btn-block" onClick={() => doImport('replace')}>{t('importReplace')}</button>
             <button className="btn btn-secondary btn-block" onClick={() => doImport('merge')}>{t('importMerge')}</button>
             <button className="btn btn-secondary btn-block" onClick={() => setPending(null)}>{t('cancel')}</button>

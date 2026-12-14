@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useI18n, type MessageKey } from '../i18n';
 import { deletePlace, savePlace, usePlace, usePlaces } from '../data/repo';
 import type { Place, PlaceKind } from '../data/types';
-import { ConfirmButton, Empty, Field, MapsLink, PageHeader } from '../components/ui';
+import { ConfirmButton, Empty, Field, MapsLink, PageHeader, PhoneLink } from '../components/ui';
 
 export const KIND_LABEL: Record<PlaceKind, MessageKey> = {
   lessonLocation: 'kindLessonLocation', school: 'kindSchool', home: 'kindHome', other: 'kindOther',
@@ -34,6 +34,7 @@ export function Places() {
                 </div>
                 <div className="run-links">
                   <MapsLink place={p} compact />
+                  <PhoneLink phone={p.phone} />
                   <Link className="chip-link" to={`/places/${p.id}/edit`}>✏️ {t('edit')}</Link>
                 </div>
               </div>
@@ -51,15 +52,15 @@ export function PlaceForm() {
   const nav = useNavigate();
   const { t } = useI18n();
   const existing = usePlace(id);
-  const [p, setP] = useState<Place>({ id: '', name: '', kind: (qs.get('kind') as PlaceKind) || 'school', address: '', mapsUrl: '', note: '' });
+  const [p, setP] = useState<Place>({ id: '', name: '', kind: (qs.get('kind') as PlaceKind) || 'school', address: '', mapsUrl: '', phone: '', note: '' });
   const [error, setError] = useState('');
-  useEffect(() => { if (existing) setP({ mapsUrl: '', note: '', ...existing }); }, [existing]);
+  useEffect(() => { if (existing) setP({ mapsUrl: '', phone: '', note: '', ...existing }); }, [existing]);
   const set = <K extends keyof Place>(k: K, v: Place[K]) => setP((prev) => ({ ...prev, [k]: v }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!p.name.trim()) return setError(t('errNameRequired'));
-    await savePlace({ ...p, name: p.name.trim(), address: p.address.trim(), mapsUrl: p.mapsUrl?.trim() || undefined, note: p.note?.trim() || undefined });
+    await savePlace({ ...p, name: p.name.trim(), address: p.address.trim(), mapsUrl: p.mapsUrl?.trim() || undefined, phone: p.phone?.trim() || undefined, note: p.note?.trim() || undefined });
     nav(-1);
   };
 
@@ -76,6 +77,7 @@ export function PlaceForm() {
       <Field label={t('mapsLinkOptional')} hint={t('mapsLinkHint')}>
         <input type="url" value={p.mapsUrl ?? ''} onChange={(e) => set('mapsUrl', e.target.value)} placeholder="https://maps.app.goo.gl/…" />
       </Field>
+      <Field label={t('phone')}><input type="tel" inputMode="tel" value={p.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></Field>
       <Field label={t('note')}><input value={p.note ?? ''} onChange={(e) => set('note', e.target.value)} placeholder={t('placeNotePlaceholder')} /></Field>
       {error && <div className="error">{error}</div>}
       <button className="btn btn-primary btn-big" type="submit">{t('save')}</button>

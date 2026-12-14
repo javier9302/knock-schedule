@@ -1,6 +1,6 @@
 // Dexie (IndexedDB) database. Only repo.ts and importExport.ts should import this file.
 import Dexie, { type EntityTable } from 'dexie';
-import type { DayOverride, LessonLog, MetaRow, Place, RunEvent, Student, WeeklyEntry } from './types';
+import type { DayNote, DayOverride, LessonLog, MetaRow, Place, Ride, RunEvent, Session, Student, WeeklyEntry } from './types';
 
 export class SchoolRunDB extends Dexie {
   places!: EntityTable<Place, 'id'>;
@@ -10,6 +10,9 @@ export class SchoolRunDB extends Dexie {
   logs!: EntityTable<LessonLog, 'id'>;
   events!: EntityTable<RunEvent, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
+  rides!: EntityTable<Ride, 'id'>;
+  sessions!: EntityTable<Session, 'id'>;
+  notes!: EntityTable<DayNote, 'id'>;
 
   constructor() {
     // Internal name from the first version. Do not change it: data saved under this name would be lost.
@@ -22,6 +25,12 @@ export class SchoolRunDB extends Dexie {
       logs: 'id, date, *studentIds',
       events: 'id, date, studentId, [date+studentId]',
       meta: 'key',
+    });
+    // v2: dated runs (shared with other staff), dated lessons/classes, day notes.
+    this.version(2).stores({
+      rides: 'id, date, *studentIds',
+      sessions: 'id, date, *studentIds',
+      notes: 'id, from',
     });
   }
 }

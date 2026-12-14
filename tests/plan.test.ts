@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDayPlan, resolveSlots } from '../src/data/plan';
+import { buildDayPlan, namesInclude, notesForDate, resolveSlots } from '../src/data/plan';
 import { buildDemoData } from '../src/data/demo';
 import { validateBackup } from '../src/data/importExport';
 import { weekdayOf } from '../src/data/dates';
@@ -53,10 +53,11 @@ describe('buildDayPlan with demo data', () => {
   const plan = buildDayPlan({
     date: MONDAY, weekly: demo.weeklySchedule, overrides: demo.overrides ?? [], students: demo.students,
     places: demo.places, events: demo.runEvents ?? [], logs: demo.lessonLogs ?? [],
+    rides: demo.rides, sessions: demo.sessions, notes: demo.notes, myName: demo.myName,
   });
   it('orders pickups by time and groups lessons', () => {
-    expect(plan.total).toBe(5);
-    const times = plan.pickups.map((p) => p.slot.pickupTime);
+    expect(plan.pickupTotal).toBe(5);
+    const times = plan.pickups.map((p) => p.time);
     expect([...times].sort()).toEqual(times);
     expect(plan.lessons.map((l) => l.location?.name).sort()).toEqual(['Home Base', 'Knock']);
     expect(plan.lessons.find((l) => l.location?.name === 'Home Base')?.minutes).toBe(90);
@@ -64,6 +65,15 @@ describe('buildDayPlan with demo data', () => {
   it('has some pickups done today, no drop-offs yet', () => {
     expect(plan.pickedUp).toBe(3);
     expect(plan.droppedOff).toBe(0);
+  });
+  it('adds a shared run where the demo teacher only drops off', () => {
+    expect(plan.dropoffTotal).toBe(6);
+    const riku = plan.dropoffs.find((d) => d.rideId === 'r-1');
+    expect(riku?.otherLeg).toBe('Ken');
+    expect(riku?.time).toBe('17:45');
+    expect(plan.pickups.some((p) => p.rideId === 'r-1')).toBe(false);
+    expect(plan.teamRides).toHaveLength(1);
+    expect(plan.notes.map((n) => n.id)).toEqual(['n-1']);
   });
 });
 
@@ -110,5 +120,78 @@ describe('docs/sample-import.json', () => {
     const fs = await import('node:fs');
     const raw = JSON.parse(fs.readFileSync(new URL('../docs/sample-import.json', import.meta.url), 'utf8'));
     expect(validateBackup(raw).errors).toEqual([]);
+  });
+});
+
+describe('shared runs', () => {
+  const students = [
+    { id: 'a', name: 'Ayana', schoolId: 'ono', program: 'english' as const, homePlaceId: '', parentName: '', parentPhone: '', notes: '', archived: false },
+    { id: 'k', name: 'Kano', schoolId: 'ono', program: 'english' as const, homePlaceId: '', parentName: '', parentPhone: '', notes: '', archived: false },
+  ];
+  const places = [
+    { id: 'ono', name: 'Ono ES', kind: 'school' as const, address: '' },
+    { id: 'knock', name: 'Knock', kind: 'lessonLocation' as const, address: '' },
+  ];
+  const base = {
+    date: MONDAY, weekly: [], overrides: [], students, places, logs: [],
+    sessions: [{ id: 'c', date: MONDAY, locationId: 'knock', start: '16:00', end: '17:30', subject: 'english' as const, studentIds: ['a', 'k'] }],
+    rides: [{ id: 'r', date: MONDAY, pickupTime: '13:30', studentIds: ['a', 'k'], pickupPlaceId: 'ono', pickedUpBy: 'Ken', droppedOffBy: 'Sara, Alex' }],
+  };
+
+  it('matches names in a comma list, case-insensitively', () => {
+    expect(namesInclude('Sara, Yoko, Alex', 'alex')).toBe(true);
+    expect(namesInclude('Alexander', 'Alex')).toBe(false);
+    expect(namesInclude('', 'Alex')).toBe(false);
+  });
+  it('shows only my legs, with one ✓ per kid, dropping off when the class ends', () => {
+    const plan = buildDayPlan({ ...base, events: [], myName: 'Alex' });
+    expect(plan.pickups).toHaveLength(0);
+    expect(plan.dropoffs).toHaveLength(1);
+    expect(plan.dropoffs[0].kids.map((k) => k.studentId)).toEqual(['a', 'k']);
+    expect(plan.dropoffs[0].time).toBe('17:30');
+    expect(plan.dropoffs[0].otherLeg).toBe('Ken');
+    expect(plan.dropoffTotal).toBe(2);
+    expect(plan.lessons[0].students).toHaveLength(2);
+  });
+  it('counts each kid separately', () => {
+    const plan = buildDayPlan({ ...base, myName: 'Alex', events: [{ id: 'e', date: MONDAY, studentId: 'k', kind: 'dropoff', at: '2026-12-14T09:00:00Z' }] });
+    expect(plan.droppedOff).toBe(1);
+  });
+  it('without my name, nothing is mine but the team list still shows', () => {
+    const plan = buildDayPlan({ ...base, events: [] });
+    expect(plan.dropoffs).toHaveLength(0);
+    expect(plan.teamRides).toHaveLength(1);
+    expect(plan.isEmpty).toBe(false);
+  });
+  it('shows date-range notes on each day of the range', () => {
+    const notes = [{ id: 'n', from: '2026-12-24', to: '2027-01-05', text: 'Knock closed' }, { id: 'g', text: 'general' }];
+    expect(notesForDate(notes, '2026-12-31')).toHaveLength(1);
+    expect(notesForDate(notes, '2027-01-06')).toHaveLength(0);
+  });
+});
+
+describe('validateBackup v2 fields', () => {
+  it('accepts students without school or address, rides, sessions and notes', () => {
+    const r = validateBackup({
+      myName: 'Alex',
+      places: [{ id: 'knock', name: 'Knock', kind: 'lessonLocation' }],
+      students: [{ id: 's1', name: 'Kid', program: 'pickup' }],
+      weeklySchedule: [],
+      rides: [{ date: '2026-12-14', pickupTime: '13:45', studentIds: ['s1'], pickedUpBy: 'Alex', droppedOffBy: 'Ken' }],
+      sessions: [{ date: '2026-12-14', locationId: 'knock', start: '16:00', end: '17:30', subject: 'event', studentIds: ['s1'] }],
+      notes: [{ from: '2026-12-24', to: '2027-01-05', text: 'Knock closed' }],
+    });
+    expect(r.errors).toEqual([]);
+    expect(r.data?.myName).toBe('Alex');
+    expect(r.data?.rides).toHaveLength(1);
+  });
+  it('rejects runs with unknown kids or bad times', () => {
+    const r = validateBackup({
+      places: [], students: [], weeklySchedule: [],
+      rides: [{ date: '2026-12-14', pickupTime: '1:45pm', studentIds: ['ghost'], pickedUpBy: '', droppedOffBy: '' }],
+    });
+    expect(r.ok).toBe(false);
+    expect(r.errors.join('\n')).toMatch(/ghost/);
+    expect(r.errors.join('\n')).toMatch(/pickupTime/);
   });
 });

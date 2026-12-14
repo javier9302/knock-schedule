@@ -30,12 +30,14 @@ export function PhoneLink({ phone, label }: { phone?: string; label?: string }) 
 
 export function ProgramBadge({ program }: { program: Program }) {
   const { t } = useI18n();
-  return <span className={`badge badge-${program}`}>{program === 'support' ? t('programSupport') : t('programEnglish')}</span>;
+  const label = program === 'support' ? t('programSupport') : program === 'pickup' ? t('programPickup') : t('programEnglish');
+  return <span className={`badge badge-${program}`}>{label}</span>;
 }
 
 export function SubjectBadge({ subject }: { subject: Subject }) {
   const { t } = useI18n();
-  return <span className={`badge badge-subj-${subject}`}>{subject === 'programming' ? t('subjectProgramming') : t('subjectEnglish')}</span>;
+  const label = subject === 'programming' ? t('subjectProgramming') : subject === 'event' ? t('subjectEvent') : t('subjectEnglish');
+  return <span className={`badge badge-subj-${subject}`}>{label}</span>;
 }
 
 export function PageHeader({ title, back, action }: { title: string; back?: string; action?: ReactNode }) {

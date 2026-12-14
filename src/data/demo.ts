@@ -2,7 +2,7 @@
 // Generated relative to today's date so the demo always looks current.
 import { addDays, todayISO, weekdayOf } from './dates';
 import { buildDayPlan } from './plan';
-import type { BackupFile, DayOverride, LessonLog, Place, RunEvent, Student, Subject, WeeklyEntry, Weekday } from './types';
+import type { BackupFile, DayNote, DayOverride, LessonLog, Place, Ride, RunEvent, Session, Student, Subject, WeeklyEntry, Weekday } from './types';
 
 const TOWN = 'Midorigawa-cho (fictional)';
 
@@ -20,6 +20,7 @@ const places: Place[] = [
   { id: 'h-aoi', name: 'Ito home', kind: 'home', address: `6-2 Kitayama, ${TOWN}` },
   { id: 'h-kaito', name: 'Yamamoto home', kind: 'home', address: `9-15 Chuo, ${TOWN}` },
   { id: 'h-hina', name: 'Nakamura home', kind: 'home', address: `4-8 Ekimae, ${TOWN}` },
+  { id: 'h-riku', name: 'Mori home', kind: 'home', address: `2-2 Kitayama, ${TOWN}` },
 ];
 
 const students: Student[] = [
@@ -30,6 +31,7 @@ const students: Student[] = [
   { id: 's-ren', name: 'Ren Watanabe', nameKana: 'わたなべ れん', schoolId: 'sch-kita', program: 'english', homePlaceId: 'h-ren', parentName: 'Mr. Watanabe', parentPhone: '090-0000-0005', notes: '', archived: false },
   { id: 's-aoi', name: 'Aoi Ito', nameKana: 'いとう あおい', schoolId: 'sch-kita', program: 'support', homePlaceId: 'h-aoi', parentName: 'Mrs. Ito', parentPhone: '090-0000-0006', notes: 'Likes a 2-minute heads-up before changing activity.', archived: false },
   { id: 's-kaito', name: 'Kaito Yamamoto', nameKana: 'やまもと かいと', schoolId: 'sch-sakura', program: 'support', homePlaceId: 'h-kaito', parentName: 'Mrs. Yamamoto', parentPhone: '090-0000-0007', notes: 'Headphones in bag for quiet time.', archived: false },
+  { id: 's-riku', name: 'Riku Mori', nameKana: 'もり りく', schoolId: 'sch-kita', program: 'pickup', homePlaceId: 'h-riku', parentName: 'Mrs. Mori', parentPhone: '090-0000-0009', notes: 'Pickup only (shared with Ken).', usualSchedule: 'Pickup only · varies', archived: false },
   { id: 's-hina', name: 'Hina Nakamura', nameKana: 'なかむら ひな', schoolId: 'sch-minami', program: 'support', homePlaceId: 'h-hina', parentName: 'Mr. Nakamura', parentPhone: '090-0000-0008', notes: 'Back seat, left side.', archived: false },
 ];
 
@@ -161,11 +163,11 @@ export function buildDemoData(today = todayISO()): BackupFile {
     plan.pickups.forEach((p, idx) => {
       // Today: the first ~half are already picked up so the demo looks "in progress".
       if (isToday && idx >= Math.ceil(plan.pickups.length / 2)) return;
-      runEvents.push({ id: `e-${++eId}`, date, studentId: p.slot.studentId, kind: 'pickup', at: at(date, p.slot.pickupTime, 1 + (idx % 4)) });
+      runEvents.push({ id: `e-${++eId}`, date, studentId: p.kids[0].studentId, kind: 'pickup', at: at(date, p.time, 1 + (idx % 4)) });
     });
     if (isToday) continue;
     plan.dropoffs.forEach((d, idx) => {
-      runEvents.push({ id: `e-${++eId}`, date, studentId: d.slot.studentId, kind: 'dropoff', at: at(date, d.slot.lessonEnd, 8 + idx * 7) });
+      runEvents.push({ id: `e-${++eId}`, date, studentId: d.kids[0].studentId, kind: 'dropoff', at: at(date, d.time, 8 + idx * 7) });
     });
     plan.lessons.forEach((g, idx) => {
       const topic = g.subject === 'programming'
@@ -178,8 +180,23 @@ export function buildDemoData(today = todayISO()): BackupFile {
     });
   }
 
+  // Runs shared with another (fictional) staff member, Ken. "Alex" is the demo teacher's name.
+  const rides: Ride[] = [
+    { id: 'r-1', date: today, pickupTime: '15:00', studentIds: ['s-riku'], pickupPlaceId: 'sch-kita', pickedUpBy: 'Ken', droppedOffBy: 'Alex', dropoffTime: '17:45', note: 'Ken brings him to Home Base' },
+    { id: 'r-2', date: addDays(today, 1), pickupTime: '14:40', studentIds: ['s-riku'], pickupPlaceId: 'sch-kita', pickedUpBy: 'Alex', droppedOffBy: 'Ken' },
+    { id: 'r-3', date: addDays(today, 2), pickupTime: '15:00', studentIds: ['s-riku'], pickupPlaceId: 'sch-kita', pickedUpBy: 'Ken', droppedOffBy: 'Ken' },
+  ];
+  const sessions: Session[] = [
+    { id: 'c-party', date: addDays(today, 4), locationId: 'knock', start: '16:00', end: '17:30', subject: 'event', title: 'Christmas party', studentIds: ['s-mio', 's-ren', 's-hina', 's-yui'], note: 'Bring the speaker' },
+  ];
+  const notes: DayNote[] = [
+    { id: 'n-1', from: today, text: 'Staff meeting after the last drop-off.' },
+    { id: 'n-2', from: addDays(today, 10), to: addDays(today, 16), text: 'Knock closed (winter break).' },
+    { id: 'n-3', text: 'Sakuragaoka: wait at the east gate. Kita: sign in at the office.' },
+  ];
+
   return {
-    format: 'school-run', version: 1, isDemo: true, exportedAt: new Date().toISOString(),
-    places, students, weeklySchedule, overrides, lessonLogs, runEvents,
+    format: 'school-run', version: 1, isDemo: true, exportedAt: new Date().toISOString(), myName: 'Alex',
+    places, students, weeklySchedule, overrides, lessonLogs, runEvents, rides, sessions, notes,
   };
 }

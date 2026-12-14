@@ -98,6 +98,7 @@ in iCloud Drive (or Google Drive). Treat this file as private: it contains stude
 
 **Restore (import):** **More → Settings → Import data (JSON)** → choose the file. The app checks the file first
 and shows what's in it. Then choose:
+- **Update the schedule (keep my history)**: for a new version of the schedule.
 - **Replace all my data with this file**: the normal choice when restoring a backup or moving to a new phone.
 - **Add to my data (merge)**: adds the file's records; records with the same `id` are updated.
 
@@ -162,8 +163,31 @@ A ready-to-edit template is in **`docs/sample-import.json`**.
 | `dropoffOrder` | – | 1 = first stop on the way home (default 1) |
 | `id` | – | Generated if missing |
 
+### Optional: dated schedule (how the team actually works)
+
+| List | One entry is | Fields |
+|---|---|---|
+| `rides` | one pickup stop: kids picked up together | `date`, `pickupTime`, `studentIds` (list), `pickupPlaceId`, `pickedUpBy`, `droppedOffBy`, `dropoffTime` (empty = when their lesson ends, or 18:00), `note` |
+| `sessions` | a dated lesson, class or event | `date`, `locationId` (a `lessonLocation`), `start`, `end`, `subject` (`english` / `programming` / `event`), `title`, `studentIds`, `note` |
+| `notes` | a day note (or a general note without dates) | `text`, `from`, `to` |
+
+`pickedUpBy` / `droppedOffBy` are staff names as written in the schedule, several separated by commas
+(`"Sara, Yoko, Alex"`). Add `"myName": "Alex"` at the top of the file (or set **Settings → Your name**):
+the legs with your name appear under **My pickups / My drop-offs** on Today, and everything else under
+**Everyone's runs today**. Each child in a run gets their own ✓ button.
+
+Students may leave `schoolId` and `homePlaceId` empty when they are not known yet. `program` can also be
+`"pickup"` (pickup only). Places can have a `phone`. Students can have `usualSchedule` and `teachingNotes`.
+
 A full **export** also contains `overrides` (one-off changes), `lessonLogs` and `runEvents`
 (pickup/drop-off taps with times). These are optional when importing.
+
+### Re-importing when the schedule changes
+
+Choose **Update the schedule (keep my history)**: students, places and the schedule are replaced by the
+file, but your ✓ pickup/drop-off times and lesson logs stay.
+
+**Never commit a real data file to this repository** (it is public). Keep import files on your phone/computer only.
 
 ---
 

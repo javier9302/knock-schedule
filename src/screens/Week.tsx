@@ -26,21 +26,28 @@ export function Week() {
 
       <div className="week-grid">
         {plans?.map((p) => (
-          <Link key={p.date} to={p.date === today ? '/' : `/day/${p.date}`} className={`card week-day ${p.date === today ? 'is-today' : ''} ${p.total === 0 ? 'is-empty' : ''}`}>
+          <Link key={p.date} to={p.date === today ? '/' : `/day/${p.date}`} className={`card week-day ${p.date === today ? 'is-today' : ''} ${p.isEmpty ? 'is-empty' : ''}`}>
             <div className="week-day-head">
               <strong>{fmtDate(p.date)}</strong>
-              {p.total > 0 && <span className="muted small">{t('kidsCount', { n: p.total })}</span>}
             </div>
-            {p.total === 0 ? <div className="muted small">{t('noLessons')}</div> : (
+            {p.notes.map((n) => <div key={n.id} className="small week-note">📌 {n.text}</div>)}
+            {p.isEmpty ? <div className="muted small">{t('noLessons')}</div> : (
               <>
-                <div className="small week-pickups">
-                  🚗 {t('pickupsFrom', { time: p.pickups[0]?.slot.pickupTime ?? '' })}:{' '}
-                  {[...new Set(p.pickups.map((x) => x.place?.name ?? '?'))].join(', ')}
-                </div>
+                {p.pickups.length > 0 && (
+                  <div className="small week-pickups">
+                    🚗 {t('weekMyPickups', { n: p.pickupTotal })}: {p.pickups.map((x) => `${x.time} ${x.kids.map((k) => k.student?.name.split(' ')[0] ?? '?').join(', ')}`).join(' · ')}
+                  </div>
+                )}
+                {p.dropoffs.length > 0 && (
+                  <div className="small week-pickups">
+                    🏠 {t('weekMyDropoffs', { n: p.dropoffTotal })}: {p.dropoffs.map((x) => x.kids.map((k) => k.student?.name.split(' ')[0] ?? '?').join(', ')).join(' · ')}
+                  </div>
+                )}
                 {p.lessons.map((g) => (
                   <div key={g.key} className={`week-lesson loc-${g.locationId}`}>
                     <div><strong>{g.start}–{g.end}</strong> · {g.location?.name} <SubjectBadge subject={g.subject} /></div>
-                    <div className="small">{g.students.map((s) => s.name.split(' ')[0]).join(', ')}</div>
+                    {g.title && <div className="small"><strong>{g.title}</strong></div>}
+                    {g.students.length > 0 && <div className="small">{g.students.length > 6 ? t('kidsCount', { n: g.students.length }) + ': ' : ''}{g.students.map((s) => s.name.split(' ')[0]).join(', ')}</div>}
                   </div>
                 ))}
                 {p.absences.length > 0 && (

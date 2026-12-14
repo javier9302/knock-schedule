@@ -1,18 +1,19 @@
 // Validation of import files. Pure functions (no database access) so they are easy to test.
 import { isValidDate, isValidTime } from './dates';
 import type {
-  BackupFile, DayOverride, LessonLog, Place, PlaceKind, Program, RunEvent, Student, Subject, WeeklyEntry, Weekday,
+  BackupFile, DayNote, DayOverride, LessonLog, Place, PlaceKind, Program, Ride, RunEvent, Session, Student, Subject,
+  WeeklyEntry, Weekday,
 } from './types';
 
 export interface ValidationResult {
   ok: boolean;
   errors: string[];
-  data?: Required<Omit<BackupFile, 'exportedAt' | 'isDemo'>> & { isDemo: boolean };
+  data?: Required<Omit<BackupFile, 'exportedAt' | 'isDemo' | 'myName'>> & { isDemo: boolean; myName?: string };
 }
 
 const PLACE_KINDS: PlaceKind[] = ['school', 'home', 'lessonLocation', 'other'];
-const PROGRAMS: Program[] = ['english', 'support'];
-const SUBJECTS: Subject[] = ['english', 'programming'];
+const PROGRAMS: Program[] = ['english', 'support', 'pickup'];
+const SUBJECTS: Subject[] = ['english', 'programming', 'event'];
 const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 export function newId(prefix: string): string {
@@ -64,7 +65,10 @@ export function validateBackup(raw: unknown): ValidationResult {
     if (!name) errors.push(`${where}: missing "name".`);
     if (!PLACE_KINDS.includes(kind)) errors.push(`${where}: "kind" must be one of ${PLACE_KINDS.join(', ')}.`);
     placeIds.add(id);
-    places.push({ id, name, kind, address: str(p?.address), mapsUrl: str(p?.mapsUrl) || undefined, note: str(p?.note) || undefined });
+    places.push({
+      id, name, kind, address: str(p?.address), mapsUrl: str(p?.mapsUrl) || undefined,
+      phone: str(p?.phone) || undefined, note: str(p?.note) || undefined,
+    });
   });
   const placeKind = new Map(places.map((p) => [p.id, p.kind]));
   const checkPlace = (where: string, field: string, id: string, kinds?: PlaceKind[]) => {
@@ -85,14 +89,16 @@ export function validateBackup(raw: unknown): ValidationResult {
     const name = str(s?.name);
     if (!name) errors.push(`${where}: missing "name".`);
     const program = str(s?.program, 'english') as Program;
-    if (!PROGRAMS.includes(program)) errors.push(`${where}: "program" must be "english" or "support".`);
+    if (!PROGRAMS.includes(program)) errors.push(`${where}: "program" must be "english", "support" or "pickup".`);
+    // School and drop-off place are optional, but must exist if given.
     const schoolId = str(s?.schoolId);
-    checkPlace(where, 'schoolId', schoolId);
+    if (schoolId) checkPlace(where, 'schoolId', schoolId);
     const homePlaceId = str(s?.homePlaceId);
-    checkPlace(where, 'homePlaceId', homePlaceId);
+    if (homePlaceId) checkPlace(where, 'homePlaceId', homePlaceId);
     students.push({
       id, name, nameKana: str(s?.nameKana) || undefined, schoolId, program, homePlaceId,
       parentName: str(s?.parentName), parentPhone: str(s?.parentPhone), notes: str(s?.notes),
+      usualSchedule: str(s?.usualSchedule) || undefined, teachingNotes: str(s?.teachingNotes) || undefined,
       archived: s?.archived === true,
     });
   });
@@ -123,9 +129,9 @@ export function validateBackup(raw: unknown): ValidationResult {
     const student = students.find((s) => s.id === studentId);
     const pickupPlaceId = str(w?.pickupPlaceId) || student?.schoolId || '';
     const dropoffPlaceId = str(w?.dropoffPlaceId) || student?.homePlaceId || '';
-    checkPlace(where, 'pickupPlaceId', pickupPlaceId);
+    if (pickupPlaceId) checkPlace(where, 'pickupPlaceId', pickupPlaceId);
     checkPlace(where, 'lessonLocationId', str(w?.lessonLocationId), ['lessonLocation']);
-    checkPlace(where, 'dropoffPlaceId', dropoffPlaceId);
+    if (dropoffPlaceId) checkPlace(where, 'dropoffPlaceId', dropoffPlaceId);
     const isEnglishOnly = student?.program === 'english';
     const lessonStart = str(w?.lessonStart) || (isEnglishOnly ? '16:00' : '');
     const lessonEnd = str(w?.lessonEnd) || (isEnglishOnly ? '17:30' : '');
@@ -134,6 +140,8 @@ export function validateBackup(raw: unknown): ValidationResult {
     checkTime(where, 'lessonEnd', lessonEnd);
     const subject = str(w?.subject, 'english');
     checkSubject(where, subject);
+    if (!pickupPlaceId) errors.push(`${where}: missing "pickupPlaceId" (the student has no school).`);
+    if (!dropoffPlaceId) errors.push(`${where}: missing "dropoffPlaceId" (the student has no drop-off place).`);
     weekly.push({
       id, weekday: weekday ?? 1, studentId, pickupPlaceId, pickupTime: str(w?.pickupTime),
       lessonLocationId: str(w?.lessonLocationId), lessonStart, lessonEnd, subject: subject as Subject,
@@ -182,13 +190,66 @@ export function validateBackup(raw: unknown): ValidationResult {
     runEvents.push({ id: str(e?.id) || newId('e'), date: str(e?.date), studentId: str(e?.studentId), kind: kind as RunEvent['kind'], at: str(e?.at) });
   });
 
+  const studentList = (where: string, v: unknown): string[] => {
+    const ids = Array.isArray(v) ? (v as unknown[]).map((x) => str(x)) : [];
+    ids.forEach((sid) => { if (!studentIds.has(sid)) errors.push(`${where}: unknown student "${sid}".`); });
+    return ids;
+  };
+
+  // Optional: dated runs
+  const rides: Ride[] = [];
+  arr('rides').forEach((x, i) => {
+    const where = `rides[${i}]`;
+    if (!isValidDate(x?.date)) errors.push(`${where}: "date" must look like "2026-04-15".`);
+    checkTime(where, 'pickupTime', x?.pickupTime);
+    checkTime(where, 'dropoffTime', x?.dropoffTime, false);
+    const pickupPlaceId = str(x?.pickupPlaceId);
+    if (pickupPlaceId) checkPlace(where, 'pickupPlaceId', pickupPlaceId);
+    const ids = studentList(where, x?.studentIds);
+    if (!ids.length) errors.push(`${where}: "studentIds" needs at least one student.`);
+    rides.push({
+      id: str(x?.id) || newId('r'), date: str(x?.date), pickupTime: str(x?.pickupTime), studentIds: ids,
+      pickupPlaceId: pickupPlaceId || undefined, pickedUpBy: str(x?.pickedUpBy), droppedOffBy: str(x?.droppedOffBy),
+      dropoffTime: str(x?.dropoffTime) || undefined, note: str(x?.note) || undefined,
+    });
+  });
+
+  // Optional: dated lessons / classes / events
+  const sessions: Session[] = [];
+  arr('sessions').forEach((x, i) => {
+    const where = `sessions[${i}]`;
+    if (!isValidDate(x?.date)) errors.push(`${where}: "date" must look like "2026-04-15".`);
+    checkPlace(where, 'locationId', str(x?.locationId), ['lessonLocation']);
+    checkTime(where, 'start', x?.start);
+    checkTime(where, 'end', x?.end);
+    const subject = str(x?.subject, 'english');
+    checkSubject(where, subject);
+    sessions.push({
+      id: str(x?.id) || newId('c'), date: str(x?.date), locationId: str(x?.locationId), start: str(x?.start), end: str(x?.end),
+      subject: subject as Subject, title: str(x?.title) || undefined, studentIds: studentList(where, x?.studentIds),
+      note: str(x?.note) || undefined,
+    });
+  });
+
+  // Optional: day notes
+  const notes: DayNote[] = [];
+  arr('notes').forEach((x, i) => {
+    const where = `notes[${i}]`;
+    const from = str(x?.from);
+    const to = str(x?.to);
+    if (from && !isValidDate(from)) errors.push(`${where}: "from" must look like "2026-04-15".`);
+    if (to && !isValidDate(to)) errors.push(`${where}: "to" must look like "2026-04-15".`);
+    if (!str(x?.text)) errors.push(`${where}: missing "text".`);
+    notes.push({ id: str(x?.id) || newId('n'), from: from || undefined, to: to || undefined, text: str(x?.text) });
+  });
+
   if (errors.length) return { ok: false, errors: errors.slice(0, 50) };
   return {
     ok: true,
     errors: [],
     data: {
-      format: 'school-run', version: 1, isDemo: r.isDemo === true,
-      places, students, weeklySchedule: weekly, overrides, lessonLogs, runEvents,
+      format: 'school-run', version: 1, isDemo: r.isDemo === true, myName: str(r.myName) || undefined,
+      places, students, weeklySchedule: weekly, overrides, lessonLogs, runEvents, rides, sessions, notes,
     },
   };
 }

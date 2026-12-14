@@ -213,3 +213,36 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .check.on { border-color: var(--green); background: var(--green-light); }
 .check input { width: 22px; height: 22px; accent-color: var(--green); }
 .settings-block h2 { margin: 0 0 8px; }
+
+/* v2: shared runs, dated lessons, notes */
+.badge-pickup { background: #ececec; color: #444; }
+.badge-subj-event { background: #fbe4f1; color: #8a1c5c; }
+.day-note { display: block; background: #fff4c7; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; color: var(--text); text-decoration: none; font-weight: 600; }
+.block-link { display: block; color: var(--text); text-decoration: none; }
+.edit-corner { margin-left: auto; text-decoration: none; font-size: 1.1rem; padding: 6px 8px; border-radius: 8px; background: #f1efe8; }
+.run-top { flex-wrap: wrap; }
+.run-place-inline { font-weight: 700; }
+.other-leg { margin-top: 6px; color: var(--muted); font-weight: 600; }
+.place-note { display: block; width: 100%; margin-top: 4px; }
+.kid-list { margin-top: 8px; }
+.kid-list .kid-row { border-top: 1px solid #e5e2da; padding: 10px 0 4px; }
+.kid-list .kid-row:first-child { border-top: none; }
+.kid-row { margin-top: 8px; }
+.kid-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.btn-kid { width: 100%; min-height: 54px; margin-top: 8px; font-size: 1.05rem; }
+.kid-list .kid-row.done .done-text { font-size: 1rem; }
+.team summary { font-weight: 700; cursor: pointer; padding: 4px 0; min-height: 40px; display: flex; align-items: center; }
+.team-table { margin-top: 8px; font-size: 0.85rem; }
+.team-table tr { cursor: pointer; }
+.team-table td.me { font-weight: 800; color: var(--green-dark); background: var(--green-light); }
+.add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.add-grid .btn { font-size: 0.9rem; padding: 10px 8px; }
+.filter-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px; }
+.filter-chip { flex: 0 0 auto; min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--border); background: #fff; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+.filter-chip.active { border-color: var(--green); background: var(--green-light); color: var(--green-dark); }
+.chip-num { opacity: 0.7; font-weight: 500; }
+.week-note { background: #fff4c7; border-radius: 6px; padding: 2px 6px; margin-bottom: 4px; }
+.list.past { opacity: 0.6; }
+.lesson-card { position: relative; }
+.lesson-top { padding-right: 44px; }
+.lesson-top .edit-corner { position: absolute; top: 12px; right: 12px; }

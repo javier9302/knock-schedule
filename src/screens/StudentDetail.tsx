@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { setStudentArchived, usePlaces, useStudent, useStudentHistory } from '../data/repo';
-import { timeOfISO } from '../data/dates';
+import { setStudentArchived, useMyName, usePlaces, useStudent, useStudentHistory, useStudentUpcoming } from '../data/repo';
+import { namesInclude } from '../data/plan';
+import { timeOfISO, todayISO } from '../data/dates';
 import { Empty, MapsLink, PageHeader, PhoneLink, ProgramBadge, SubjectBadge } from '../components/ui';
 
 export function StudentDetail() {
@@ -10,6 +11,8 @@ export function StudentDetail() {
   const student = useStudent(id);
   const places = usePlaces();
   const history = useStudentHistory(id);
+  const upcoming = useStudentUpcoming(id, todayISO());
+  const myName = useMyName();
   if (student === undefined) return null;
   if (student === null) return <Empty>{t('notFound')}</Empty>;
   const place = (pid: string) => places?.find((p) => p.id === pid);
@@ -34,9 +37,31 @@ export function StudentDetail() {
           <dt>{t('school')}</dt><dd>{school?.name ?? '—'} <MapsLink place={school} compact /></dd>
           <dt>{t('dropoffAddress')}</dt><dd>{home?.address || home?.name || '—'} <MapsLink place={home} compact /></dd>
           <dt>{t('parent')}</dt><dd>{student.parentName || '—'} <PhoneLink phone={student.parentPhone} /></dd>
+          {student.usualSchedule && (<><dt>{t('usualSchedule')}</dt><dd>{student.usualSchedule}</dd></>)}
           {student.notes && (<><dt>{t('notes')}</dt><dd>💬 {student.notes}</dd></>)}
+          {student.teachingNotes && (<><dt>{t('teachingNotes')}</dt><dd>{student.teachingNotes}</dd></>)}
         </dl>
       </div>
+
+      {(upcoming?.rides.length || upcoming?.sessions.length) ? (
+        <>
+          <h2 className="section-title">{t('comingUp')}</h2>
+          <div className="card">
+            {[
+              ...(upcoming?.sessions ?? []).map((x) => ({
+                key: x.id, date: x.date, time: x.start, to: `/sessions/${x.id}/edit`,
+                text: `🏫 ${x.start}–${x.end} ${place(x.locationId)?.name ?? ''}${x.title ? ' · ' + x.title : ''}`,
+              })),
+              ...(upcoming?.rides ?? []).map((r) => ({
+                key: r.id, date: r.date, time: r.pickupTime, to: `/rides/${r.id}/edit`,
+                text: `🚗 ${r.pickupTime} ${t('pickupBy', { name: namesInclude(r.pickedUpBy, myName) ? t('me') : r.pickedUpBy || '—' })} · ${t('dropoffBy', { name: namesInclude(r.droppedOffBy, myName) ? t('me') : r.droppedOffBy || '—' })}`,
+              })),
+            ].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)).slice(0, 12).map((row) => (
+              <Link key={row.key} to={row.to} className="slot-line"><strong>{fmtDate(row.date)}</strong> {row.text}</Link>
+            ))}
+          </div>
+        </>
+      ) : null}
 
       <h2 className="section-title">{t('weeklySlots')}</h2>
       {history?.weekly.length ? (

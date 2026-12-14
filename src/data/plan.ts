@@ -1,7 +1,7 @@
 // Pure logic: turn the weekly schedule + one-off changes into a plan for one date.
 import { durationMinutes, minutesOf, weekdayOf } from './dates';
 import type {
-  DayOverride, LessonLog, Place, RunEvent, Student, Subject, WeeklyEntry,
+  DayNote, DayOverride, LessonLog, Place, Ride, RunEvent, Session, Student, Subject, WeeklyEntry,
 } from './types';
 
 /** A resolved slot for one student on one date. */
@@ -22,11 +22,34 @@ export interface DaySlot {
   dropoffOrder: number;
 }
 
-export interface PickupItem {
-  slot: DaySlot;
+/** One kid inside a run card. */
+export interface RideKid {
+  studentId: string;
   student?: Student;
-  place?: Place;
+  /** Drop-off cards: the kid's own drop-off place. */
+  dropoffPlace?: Place;
   doneEvent?: RunEvent;
+}
+
+/** A card on Today: one pickup or drop-off stop, with one or more kids. */
+export interface RideItem {
+  key: string;
+  source: 'weekly' | 'extra' | 'ride';
+  changed: boolean;
+  time: string;
+  /** Pickup cards: where. */
+  place?: Place;
+  kids: RideKid[];
+  /** Ride id for dated runs (to edit them). */
+  rideId?: string;
+  /** Override id for weekly-based extra/changed slots. */
+  overrideId?: string;
+  /** Who does the other leg, as written ("Ken"); empty = not listed; "me" = the user. */
+  otherLeg: string;
+  /** Time of the other leg (pickup time on drop-off cards). */
+  otherLegTime?: string;
+  note?: string;
+  dropoffOrder: number;
 }
 
 export interface LessonGroup {
@@ -38,14 +61,17 @@ export interface LessonGroup {
   minutes: number;
   subject: Subject;
   students: Student[];
+  title?: string;
+  note?: string;
+  sessionId?: string;
   log?: LessonLog;
 }
 
-export interface DropoffItem {
-  slot: DaySlot;
-  student?: Student;
+export interface TeamRide {
+  ride: Ride;
+  students: Student[];
   place?: Place;
-  doneEvent?: RunEvent;
+  mine: { pickup: boolean; dropoff: boolean };
 }
 
 export interface AbsentItem {
@@ -56,13 +82,17 @@ export interface AbsentItem {
 export interface DayPlan {
   date: string;
   slots: DaySlot[];
-  pickups: PickupItem[];
+  pickups: RideItem[];
+  dropoffs: RideItem[];
   lessons: LessonGroup[];
-  dropoffs: DropoffItem[];
+  teamRides: TeamRide[];
+  notes: DayNote[];
   absences: AbsentItem[];
   pickedUp: number;
+  pickupTotal: number;
   droppedOff: number;
-  total: number;
+  dropoffTotal: number;
+  isEmpty: boolean;
 }
 
 export interface PlanInput {
@@ -73,6 +103,25 @@ export interface PlanInput {
   places: Place[];
   events: RunEvent[];
   logs: LessonLog[];
+  rides?: Ride[];
+  sessions?: Session[];
+  notes?: DayNote[];
+  /** The user's name as written in rides. */
+  myName?: string;
+}
+
+const DEFAULT_DROPOFF = '18:00';
+
+/** "Ken, Alex" contains "Alex"? (case-insensitive, split on , 、 / & and "and") */
+export function namesInclude(list: string | undefined, name: string | undefined): boolean {
+  if (!list || !name) return false;
+  const want = name.trim().toLowerCase();
+  if (!want) return false;
+  return list.split(/[,、/&]|\band\b/i).some((n) => n.trim().toLowerCase() === want);
+}
+
+export function notesForDate(notes: DayNote[], date: string): DayNote[] {
+  return notes.filter((n) => n.from && n.from <= date && (n.to || n.from) >= date);
 }
 
 /** Resolve which slots happen on a date. Archived students are skipped. */
@@ -134,6 +183,8 @@ export function resolveSlots(
 
 export function buildDayPlan(input: PlanInput): DayPlan {
   const { date, weekly, overrides, students, places, events, logs } = input;
+  const rides = (input.rides ?? []).filter((r) => r.date === date);
+  const sessions = (input.sessions ?? []).filter((x) => x.date === date);
   const studentById = new Map(students.map((s) => [s.id, s]));
   const placeById = new Map(places.map((p) => [p.id, p]));
   const active = new Set(students.filter((s) => !s.archived).map((s) => s.id));
@@ -141,82 +192,111 @@ export function buildDayPlan(input: PlanInput): DayPlan {
   const dayEvents = events.filter((e) => e.date === date);
   const findEvent = (studentId: string, kind: RunEvent['kind']) =>
     dayEvents.filter((e) => e.studentId === studentId && e.kind === kind).sort((a, b) => a.at.localeCompare(b.at))[0];
+  const kid = (studentId: string, kind: RunEvent['kind'], dropoffPlaceId?: string): RideKid => ({
+    studentId,
+    student: studentById.get(studentId),
+    dropoffPlace: kind === 'dropoff' ? placeById.get(dropoffPlaceId || studentById.get(studentId)?.homePlaceId || '') : undefined,
+    doneEvent: findEvent(studentId, kind),
+  });
+  const byTime = (a: { time: string }, b: { time: string }) => minutesOf(a.time) - minutesOf(b.time);
 
-  // One pickup / drop-off per student per day (if a student had two slots, use the earliest pickup).
-  const byStudent = new Map<string, DaySlot>();
-  for (const s of [...slots].sort((a, b) => minutesOf(a.pickupTime) - minutesOf(b.pickupTime))) {
-    if (!byStudent.has(s.studentId)) byStudent.set(s.studentId, s);
-  }
-  const firstSlots = [...byStudent.values()];
-
-  const pickups: PickupItem[] = firstSlots
-    .map((slot) => ({
-      slot,
-      student: studentById.get(slot.studentId),
-      place: placeById.get(slot.pickupPlaceId),
-      doneEvent: findEvent(slot.studentId, 'pickup'),
-    }))
-    .sort((a, b) => minutesOf(a.slot.pickupTime) - minutesOf(b.slot.pickupTime)
-      || (a.place?.name ?? '').localeCompare(b.place?.name ?? ''));
-
-  // For drop-offs use each student's last slot of the day.
-  const lastByStudent = new Map<string, DaySlot>();
-  for (const s of [...slots].sort((a, b) => minutesOf(a.lessonEnd) - minutesOf(b.lessonEnd))) {
-    lastByStudent.set(s.studentId, s);
-  }
-  const dropoffs: DropoffItem[] = [...lastByStudent.values()]
-    .map((slot) => ({
-      slot,
-      student: studentById.get(slot.studentId),
-      place: placeById.get(slot.dropoffPlaceId),
-      doneEvent: findEvent(slot.studentId, 'dropoff'),
-    }))
-    .sort((a, b) => minutesOf(a.slot.lessonEnd) - minutesOf(b.slot.lessonEnd)
-      || a.slot.dropoffOrder - b.slot.dropoffOrder);
-
-  // Group lessons by location + time + subject.
+  // ── Lessons: weekly groups + dated sessions ──
   const groups = new Map<string, LessonGroup>();
   for (const s of slots) {
     const key = `${s.lessonLocationId}|${s.lessonStart}|${s.lessonEnd}|${s.subject}`;
     let g = groups.get(key);
     if (!g) {
       g = {
-        key,
-        locationId: s.lessonLocationId,
-        location: placeById.get(s.lessonLocationId),
-        start: s.lessonStart,
-        end: s.lessonEnd,
-        minutes: durationMinutes(s.lessonStart, s.lessonEnd),
-        subject: s.subject,
-        students: [],
+        key, locationId: s.lessonLocationId, location: placeById.get(s.lessonLocationId), start: s.lessonStart, end: s.lessonEnd,
+        minutes: durationMinutes(s.lessonStart, s.lessonEnd), subject: s.subject, students: [],
       };
       groups.set(key, g);
     }
     const st = studentById.get(s.studentId);
     if (st && !g.students.includes(st)) g.students.push(st);
   }
+  const lessonGroups: LessonGroup[] = [...groups.values()];
+  for (const x of sessions) {
+    lessonGroups.push({
+      key: x.id, sessionId: x.id, locationId: x.locationId, location: placeById.get(x.locationId), start: x.start, end: x.end,
+      minutes: durationMinutes(x.start, x.end), subject: x.subject, title: x.title, note: x.note,
+      students: x.studentIds.map((id) => studentById.get(id)).filter((s): s is Student => !!s),
+    });
+  }
   const dayLogs = logs.filter((l) => l.date === date);
-  const lessons = [...groups.values()]
+  const lessons = lessonGroups
     .map((g) => ({
       ...g,
-      students: g.students.sort((a, b) => a.name.localeCompare(b.name)),
+      students: [...g.students].sort((a, b) => a.name.localeCompare(b.name)),
       log: dayLogs.find((l) => l.locationId === g.locationId && l.start === g.start && l.subject === g.subject),
     }))
     .sort((a, b) => minutesOf(a.start) - minutesOf(b.start) || (a.location?.name ?? '').localeCompare(b.location?.name ?? ''));
+
+  /** When a kid's lessons end today (for drop-off times). */
+  const lessonEndFor = (studentId: string) => {
+    const ends = lessons.filter((g) => g.students.some((s) => s.id === studentId)).map((g) => g.end);
+    return ends.sort().pop();
+  };
+
+  // ── Weekly slots: I do both legs ──
+  const firstByStudent = new Map<string, DaySlot>();
+  for (const s of [...slots].sort((a, b) => minutesOf(a.pickupTime) - minutesOf(b.pickupTime))) {
+    if (!firstByStudent.has(s.studentId)) firstByStudent.set(s.studentId, s);
+  }
+  const lastByStudent = new Map<string, DaySlot>();
+  for (const s of [...slots].sort((a, b) => minutesOf(a.lessonEnd) - minutesOf(b.lessonEnd))) lastByStudent.set(s.studentId, s);
+
+  const pickups: RideItem[] = [...firstByStudent.values()].map((slot) => ({
+    key: `p-${slot.key}`, source: slot.source, changed: slot.changed, time: slot.pickupTime,
+    place: placeById.get(slot.pickupPlaceId), kids: [kid(slot.studentId, 'pickup')],
+    overrideId: slot.overrideId, otherLeg: 'me', dropoffOrder: 0,
+  }));
+  const dropoffs: RideItem[] = [...lastByStudent.values()].map((slot) => ({
+    key: `d-${slot.key}`, source: slot.source, changed: slot.changed, time: slot.lessonEnd,
+    kids: [kid(slot.studentId, 'dropoff', slot.dropoffPlaceId)],
+    overrideId: slot.overrideId, otherLeg: 'me', dropoffOrder: slot.dropoffOrder,
+  }));
+
+  // ── Dated runs (shared with other staff) ──
+  const me = input.myName;
+  const teamRides: TeamRide[] = [];
+  for (const r of [...rides].sort((a, b) => minutesOf(a.pickupTime) - minutesOf(b.pickupTime))) {
+    const ids = r.studentIds.filter((id) => !studentById.get(id)?.archived);
+    const mine = { pickup: namesInclude(r.pickedUpBy, me), dropoff: namesInclude(r.droppedOffBy, me) };
+    const pickupPlace = placeById.get(r.pickupPlaceId ?? '');
+    teamRides.push({ ride: r, students: ids.map((id) => studentById.get(id)).filter((s): s is Student => !!s), place: pickupPlace, mine });
+    if (!ids.length) continue;
+    if (mine.pickup) {
+      pickups.push({
+        key: `p-${r.id}`, source: 'ride', changed: false, time: r.pickupTime, place: pickupPlace,
+        kids: ids.map((id) => kid(id, 'pickup')), rideId: r.id,
+        otherLeg: mine.dropoff ? 'me' : r.droppedOffBy, note: r.note, dropoffOrder: 0,
+      });
+    }
+    if (mine.dropoff) {
+      const time = r.dropoffTime || ids.map(lessonEndFor).filter((x): x is string => !!x).sort().pop() || DEFAULT_DROPOFF;
+      dropoffs.push({
+        key: `d-${r.id}`, source: 'ride', changed: false, time,
+        kids: ids.map((id) => kid(id, 'dropoff')), rideId: r.id,
+        otherLeg: mine.pickup ? 'me' : r.pickedUpBy, otherLegTime: r.pickupTime, note: r.note, dropoffOrder: 50,
+      });
+    }
+  }
+  pickups.sort((a, b) => byTime(a, b) || (a.place?.name ?? '').localeCompare(b.place?.name ?? ''));
+  dropoffs.sort((a, b) => byTime(a, b) || a.dropoffOrder - b.dropoffOrder);
 
   const absences: AbsentItem[] = overrides
     .filter((o) => o.date === date && o.type === 'absent')
     .map((o) => ({ override: o, student: studentById.get(o.studentId) }));
 
+  const count = (items: RideItem[]) => items.reduce((n, i) => n + i.kids.length, 0);
+  const done = (items: RideItem[]) => items.reduce((n, i) => n + i.kids.filter((k) => k.doneEvent).length, 0);
+
   return {
-    date,
-    slots,
-    pickups,
-    lessons,
-    dropoffs,
-    absences,
-    pickedUp: pickups.filter((p) => p.doneEvent).length,
-    droppedOff: dropoffs.filter((d) => d.doneEvent).length,
-    total: pickups.length,
+    date, slots, pickups, dropoffs, lessons, teamRides, absences,
+    notes: notesForDate(input.notes ?? [], date),
+    pickedUp: done(pickups), pickupTotal: count(pickups),
+    droppedOff: done(dropoffs), dropoffTotal: count(dropoffs),
+    isEmpty: !pickups.length && !dropoffs.length && !lessons.length && !teamRides.length,
   };
 }
