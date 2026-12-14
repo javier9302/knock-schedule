@@ -6,7 +6,8 @@ A small personal web app for planning and tracking the school run:
 - Works on a phone (add it to your home screen) and on a Mac.
 - Works offline.
 - **Your data stays on your device** (stored in the browser). Only the app's code is put online. No accounts or logins.
-- English / 日本語 switch (button at the top right).
+- English / 日本語 switch (button at the top right, also in Settings). On first launch the app follows the phone's
+  language, so a Japanese staff member's phone starts in Japanese. Each person's choice is remembered on their own device.
 
 ---
 

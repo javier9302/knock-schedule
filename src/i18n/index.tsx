@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useContext, useMemo, useState, type ReactNode } from 'react';
 import { en, type MessageKey } from './en';
 import { ja } from './ja';
 import { fromISODate } from '../data/dates';
@@ -24,11 +24,14 @@ const Ctx = createContext<I18n | null>(null);
 function initialLang(): Lang {
   const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
   if (saved === 'en' || saved === 'ja') return saved;
-  return 'en';
+  // First launch: follow the device language (a Japanese phone starts in Japanese).
+  const device = typeof navigator !== 'undefined' ? navigator.languages?.[0] ?? navigator.language : '';
+  return device?.toLowerCase().startsWith('ja') ? 'ja' : 'en';
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = useCallback((l: Lang) => {
     localStorage.setItem(STORAGE_KEY, l);
     document.documentElement.lang = l;
