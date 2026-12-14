@@ -49,7 +49,7 @@ Other useful commands:
 2. Upload this folder to the repository. In a terminal inside `school-run`:
 
    ```bash
-   git remote add origin https://github.com/YOUR-USERNAME/school-run.git
+   git remote add origin https://github.com/YOUR-USERNAME/knock-schedule.git
    ```
 
    ```bash
@@ -57,7 +57,7 @@ Other useful commands:
    ```
 3. On GitHub, open the repository → **Settings** → **Pages** → under *Build and deployment*, set **Source** to **GitHub Actions**.
 4. Go to the **Actions** tab. The "Deploy to GitHub Pages" job runs (about 1 minute). If it ran before step 3, click it and press **Re-run all jobs**.
-5. Your app is now at **`https://YOUR-USERNAME.github.io/school-run/`**.
+5. Your app is now at **`https://YOUR-USERNAME.github.io/knock-schedule/`**.
 
 Every time you push a change to `main`, the site updates automatically.
 The workflow file is `.github/workflows/deploy.yml`.
