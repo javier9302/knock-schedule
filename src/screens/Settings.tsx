@@ -18,7 +18,7 @@ export function Settings() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `school-run-backup-${todayISO()}.json`;
+    a.download = `knock-schedule-backup-${todayISO()}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();

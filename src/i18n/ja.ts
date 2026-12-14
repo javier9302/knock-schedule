@@ -1,7 +1,7 @@
 import type { MessageKey } from './en';
 
 export const ja: Record<MessageKey, string> = {
-  appName: 'スクールラン',
+  appName: 'ノック スケジュール',
   demoBadge: 'デモデータ',
   demoBadgeHint: '架空のデモデータを表示中です。設定から削除できます。',
   language: '言語',
@@ -10,7 +10,7 @@ export const ja: Record<MessageKey, string> = {
   save: '保存', cancel: 'キャンセル', edit: '編集', delete: '削除', ok: 'OK', yesDoIt: 'はい、実行します',
   choose: '— 選択 —', search: '検索…', notFound: '見つかりません。', date: '日付', name: '名前', note: 'メモ', notes: 'メモ',
   start: '開始', end: '終了', minutes: '{n}分', openInMaps: '地図', typeToConfirm: '確認のため {word} と入力',
-  welcomeTitle: 'スクールランへようこそ',
+  welcomeTitle: 'ノック スケジュールへようこそ',
   welcomeText: 'データはこの端末の中だけに保存されます。デモデータで試すか、空の状態から生徒を登録してください。',
   startEmpty: '空の状態で始める',
   today: '今日', backToToday: '← 今日に戻る', prevDay: '前の日', nextDay: '次の日',

@@ -12,6 +12,7 @@ export class SchoolRunDB extends Dexie {
   meta!: EntityTable<MetaRow, 'key'>;
 
   constructor() {
+    // Internal name from the first version. Do not change it: data saved under this name would be lost.
     super('school-run');
     this.version(1).stores({
       places: 'id, kind, name',

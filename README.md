@@ -1,4 +1,4 @@
-# School Run
+# Knock Schedule
 
 A small personal web app for planning and tracking the school run:
 **pickups → lessons (Home Base / Knock) → drop-offs**, plus a lesson log for each student.
@@ -16,7 +16,7 @@ A small personal web app for planning and tracking the school run:
 You need [Node.js](https://nodejs.org) (version 20 or newer).
 
 ```bash
-cd school-run
+cd knock-schedule
 ```
 
 ```bash
@@ -44,9 +44,9 @@ Other useful commands:
 ### Option A: GitHub Pages (recommended, updates itself)
 
 1. Create a free account at https://github.com, then click **New repository**.
-   Name it e.g. `school-run`. It can be **Public** or **Private**. (Free GitHub Pages needs a public repo
+   Name it e.g. `knock-schedule`. It can be **Public** or **Private**. (Free GitHub Pages needs a public repo
    unless you have a paid plan. That's fine: the code contains **no student data**, only the fake demo data.)
-2. Upload this folder to the repository. In a terminal inside `school-run`:
+2. Upload this folder to the repository. In a terminal inside `knock-schedule`:
 
    ```bash
    git remote add origin https://github.com/YOUR-USERNAME/knock-schedule.git
@@ -76,7 +76,7 @@ The workflow file is `.github/workflows/deploy.yml`.
 **iPhone (Safari):**
 1. Open the app's address in **Safari** (not Chrome; on iPhone only Safari can add apps to the home screen reliably).
 2. Tap the **Share** button (square with an arrow) → **Add to Home Screen** → **Add**.
-3. Open it from the new "School Run" icon. It opens full-screen like a normal app.
+3. Open it from the new "Knock Schedule" icon. It opens full-screen like a normal app.
 
 **Android (Chrome):**
 1. Open the address in **Chrome**.
@@ -93,7 +93,7 @@ Data lives only on your device. If you delete the app or clear Safari's website 
 **Make a backup regularly** (e.g. once a week).
 
 **Back up (export):** **More → Settings → Export all data (JSON)**.
-A file like `school-run-backup-2026-12-14.json` is downloaded. On iPhone choose *Save to Files* and keep it
+A file like `knock-schedule-backup-2026-12-14.json` is downloaded. On iPhone choose *Save to Files* and keep it
 in iCloud Drive (or Google Drive). Treat this file as private: it contains students' names, addresses and phone numbers.
 
 **Restore (import):** **More → Settings → Import data (JSON)** → choose the file. The app checks the file first
@@ -112,7 +112,7 @@ and the app lists the problems.
 
 ## 5. Import file format (for your real students)
 
-A JSON file with three required lists: `places`, `students`, `weeklySchedule`.
+A JSON file with three required lists (`"format": "school-run"` is the file format's fixed name from the first version; keep it as is): `places`, `students`, `weeklySchedule`.
 A ready-to-edit template is in **`docs/sample-import.json`**.
 
 ```json

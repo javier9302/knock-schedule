@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'School Run',
-        short_name: 'School Run',
+        name: 'Knock Schedule',
+        short_name: 'Knock Schedule',
         description: 'Pickups, lessons and drop-offs for Home Base & Knock',
         theme_color: '#1f6f5c',
         background_color: '#f6f4ef',

@@ -1,5 +1,5 @@
 export const en = {
-  appName: 'School Run',
+  appName: 'Knock Schedule',
   demoBadge: 'DEMO DATA',
   demoBadgeHint: 'Fake demo data is loaded. Delete it in Settings.',
   language: 'Language',
@@ -11,7 +11,7 @@ export const en = {
   choose: '— choose —', search: 'Search…', notFound: 'Not found.', date: 'Date', name: 'Name', note: 'Note', notes: 'Notes',
   start: 'Start', end: 'End', minutes: '{n} min', openInMaps: 'Maps', typeToConfirm: 'Type {word} to confirm',
   // Welcome
-  welcomeTitle: 'Welcome to School Run',
+  welcomeTitle: 'Welcome to Knock Schedule',
   welcomeText: 'Your data stays on this device. Load the demo data to look around, or start empty and add your own students.',
   startEmpty: 'Start empty',
   // Today
