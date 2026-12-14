@@ -1,0 +1,58 @@
+{
+  "format": "school-run",
+  "version": 1,
+  "places": [
+    { "id": "home-base", "name": "Home Base", "kind": "lessonLocation", "address": "REPLACE WITH ADDRESS" },
+    { "id": "knock", "name": "Knock", "kind": "lessonLocation", "address": "REPLACE WITH ADDRESS" },
+    { "id": "sch-example", "name": "Example Elementary", "kind": "school", "address": "1-2-3 Example, Town", "note": "Wait at the east gate" },
+    { "id": "h-student-a", "name": "Student A (home)", "kind": "home", "address": "4-5-6 Example, Town" },
+    { "id": "h-student-b", "name": "Student B (home)", "kind": "home", "address": "7-8-9 Example, Town" }
+  ],
+  "students": [
+    {
+      "id": "s-student-a",
+      "name": "Student A",
+      "nameKana": "がくせい えー",
+      "schoolId": "sch-example",
+      "program": "english",
+      "homePlaceId": "h-student-a",
+      "parentName": "Parent A",
+      "parentPhone": "090-0000-0000",
+      "notes": "front seat"
+    },
+    {
+      "id": "s-student-b",
+      "name": "Student B",
+      "schoolId": "sch-example",
+      "program": "support",
+      "homePlaceId": "h-student-b",
+      "parentName": "Parent B",
+      "parentPhone": "090-0000-0000",
+      "notes": ""
+    }
+  ],
+  "weeklySchedule": [
+    {
+      "weekday": "Mon",
+      "studentId": "s-student-a",
+      "pickupPlaceId": "sch-example",
+      "pickupTime": "15:10",
+      "lessonLocationId": "home-base",
+      "lessonStart": "16:00",
+      "lessonEnd": "17:30",
+      "subject": "english",
+      "dropoffPlaceId": "h-student-a",
+      "dropoffOrder": 1
+    },
+    {
+      "weekday": 3,
+      "studentId": "s-student-b",
+      "pickupTime": "15:00",
+      "lessonLocationId": "knock",
+      "lessonStart": "15:30",
+      "lessonEnd": "16:30",
+      "subject": "programming",
+      "dropoffOrder": 1
+    }
+  ]
+}

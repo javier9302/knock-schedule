@@ -1,0 +1,92 @@
+export const en = {
+  appName: 'School Run',
+  demoBadge: 'DEMO DATA',
+  demoBadgeHint: 'Fake demo data is loaded. Delete it in Settings.',
+  language: 'Language',
+  back: 'Back',
+  // Tabs
+  tabToday: 'Today', tabWeek: 'Week', tabStudents: 'Students', tabPlaces: 'Places', tabMore: 'More',
+  // Common
+  save: 'Save', cancel: 'Cancel', edit: 'Edit', delete: 'Delete', ok: 'OK', yesDoIt: 'Yes, do it',
+  choose: '— choose —', search: 'Search…', notFound: 'Not found.', date: 'Date', name: 'Name', note: 'Note', notes: 'Notes',
+  start: 'Start', end: 'End', minutes: '{n} min', openInMaps: 'Maps', typeToConfirm: 'Type {word} to confirm',
+  // Welcome
+  welcomeTitle: 'Welcome to School Run',
+  welcomeText: 'Your data stays on this device. Load the demo data to look around, or start empty and add your own students.',
+  startEmpty: 'Start empty',
+  // Today
+  today: 'Today', backToToday: '← Back to today', prevDay: 'Previous day', nextDay: 'Next day',
+  nothingToday: 'No pickups or lessons on this day.',
+  pickedUpCount: '{n} of {total} picked up', droppedOffCount: '{n} of {total} dropped off',
+  pickups: 'Pickups', lessons: 'Lessons', dropoffs: 'Drop-offs',
+  markPickedUp: 'Picked up', markDroppedOff: 'Dropped off',
+  pickedUpAt: 'Picked up {time}', droppedOffAt: 'Dropped off {time}', undo: 'Undo',
+  lessonEndsAt: 'Lesson ends {time}',
+  topic: 'Topic', writeLog: 'Write lesson log', editLog: 'Edit lesson log',
+  changesThisDay: 'One-off changes this day', addChangeForDay: 'One-off change for this day', addExtraLesson: 'Add an extra lesson',
+  // Week
+  prevWeek: 'Previous week', nextWeek: 'Next week', thisWeek: '← This week', kidsCount: '{n} kids', noLessons: 'No lessons',
+  pickupsFrom: 'from {time}', absentNames: 'Absent: {names}', editWeeklySchedule: 'Edit weekly schedule',
+  // Students
+  students: 'Students', addStudent: 'Add student', editStudent: 'Edit student', noStudents: 'No students yet.',
+  noArchived: 'No archived students.', showArchived: 'Show archived ({n})', showActive: 'Show active students',
+  nameKana: 'Name (kana)', program: 'Program', programEnglish: 'English only', programSupport: 'Support',
+  programEnglishHint: 'English only: lessons are 16:00–17:30 by default.',
+  programSupportHint: 'Support: English and/or Programming, times vary.',
+  school: 'School', parent: 'Parent', parentName: 'Parent name', parentPhone: 'Parent phone',
+  dropoffAddress: 'Drop-off address', dropoffPlace: 'Drop-off place', newAddress: 'New address…', editAddress: 'edit address',
+  homeOf: '{name} (home)', addSchoolFirst: 'Add a school first',
+  notesHint: 'Short and practical only (e.g. "front seat"). No medical details.',
+  notesPlaceholder: 'e.g. front seat, allergy card in bag',
+  archivedNotice: 'This student is archived and does not appear on the schedule.',
+  archive: 'Archive', restore: 'Restore', archiveHint: 'Archived students are hidden from the schedule but their history is kept.',
+  weeklySlots: 'Weekly schedule', noSlots: 'No regular lessons.', lessonHistory: 'Lesson history', noLogsYet: 'No lesson logs yet.',
+  runHistory: 'Pickups & drop-offs', noRunsYet: 'No pickups recorded yet.', pickedUp: 'Picked up', droppedOff: 'Dropped off',
+  errNameRequired: 'Please enter a name.', errSchoolRequired: 'Please choose a school.', errAddressRequired: 'Please enter the drop-off address.',
+  // Places
+  places: 'Places', addPlace: 'Add place', editPlace: 'Edit place', noPlaces: 'No places yet.',
+  kind: 'Type', kindLessonLocation: 'Lesson locations', kindSchool: 'Schools', kindHome: 'Homes', kindOther: 'Other',
+  address: 'Address', mapsLinkOptional: 'Map link (optional)', mapsLinkHint: 'Leave empty to search the address in Google Maps.',
+  placeNotePlaceholder: 'e.g. wait at the east gate',
+  deletePlace: 'Delete place', deletePlaceConfirm: 'Delete this place?', placeInUse: 'This place is used by a student or the schedule, so it can’t be deleted.',
+  // Schedule
+  weeklySchedule: 'Weekly schedule', weeklyScheduleHint: 'The regular plan for each weekday. The Today screen is built from this.',
+  noSlotsDay: 'Nothing scheduled on this day.', addSlot: 'Add to schedule', editSlot: 'Edit schedule entry',
+  deleteSlot: 'Delete entry', deleteSlotConfirm: 'Delete this weekly entry (and its one-off changes)?',
+  weekday: 'Weekday', student: 'Student', pickup: 'Pickup', pickupPlace: 'Pick up at', pickupTime: 'Pickup time',
+  lesson: 'Lesson', location: 'Location', subject: 'Subject', subjectEnglish: 'English', subjectProgramming: 'Programming',
+  dropoff: 'Drop-off', dropoffOrder: 'Drop-off order', dropoffOrderHint: '1 = first stop on the way home.',
+  errStudentRequired: 'Please choose a student.', errFillAll: 'Please fill in all pickup, lesson and drop-off fields.',
+  errEndAfterStart: 'The end time must be after the start time.',
+  // One-off changes
+  editChange: 'Edit one-off change', whatChanges: 'What changes?',
+  typeAbsent: 'Absent', typeChange: 'Changed', typeExtra: 'Extra lesson',
+  typeAbsentHint: 'The student does not come this day.',
+  typeChangeHint: 'The regular lesson happens, but with a different time or place.',
+  typeExtraHint: 'An extra lesson only on this day.',
+  whichSlot: 'Which lesson?', errNoRegularSlot: 'This student has no regular lesson on this weekday. Use “Extra lesson”.',
+  changeNotePlaceholder: 'e.g. fever, school trip, make-up lesson',
+  deleteChange: 'Delete change', deleteChangeConfirm: 'Delete this one-off change?',
+  // Lesson log
+  lessonLog: 'Lesson log', lessonLogHint: 'What you taught, lesson by lesson.', newLog: 'New log',
+  shortNote: 'Short note', topicPlaceholder: 'e.g. Phonics: short "a"', logNotePlaceholder: 'How did it go?',
+  studentsInLesson: 'Students in this lesson', errPickStudents: 'Please tick at least one student.',
+  deleteLog: 'Delete log', deleteLogConfirm: 'Delete this lesson log?',
+  // Settings
+  settings: 'Settings', settingsHint: 'Language, backup, demo data', backup: 'Backup',
+  backupHint: 'Your data is stored only on this device. Export a backup file regularly (e.g. save it to iCloud Drive / Google Drive).',
+  exportJson: 'Export all data (JSON)', importJson: 'Import data (JSON)', exportDone: 'Backup file downloaded.',
+  importNotJson: 'This file is not valid JSON.', importErrors: 'The file was not imported:',
+  importSummary: 'Ready to import:', importCounts: '{students} students, {places} places, {slots} weekly entries, {logs} lesson logs, {events} pickup records.',
+  importReplace: 'Replace all my data with this file', importMerge: 'Add to my data (merge)', importDone: 'Import finished.',
+  demoData: 'Demo data', demoHint: 'Load fake students and a full week to try the app.',
+  demoLoadedHint: 'Demo data is loaded. Reloading it resets the demo to its starting state.',
+  loadDemo: 'Load demo data', loadDemoConfirm: 'This replaces ALL current data with fake demo data. Continue?', demoLoaded: 'Demo data loaded.',
+  dangerZone: 'Danger zone', deleteAll: 'Delete all data', deleteAllHint: 'Removes everything from this device. Export a backup first!',
+  deleteAllConfirm: 'Delete ALL students, places, schedule and history from this device?', deleteAllDone: 'All data deleted.',
+  privacyNote: 'Data never leaves this device unless you export it.',
+  // More
+  // (menu entries reuse other keys)
+} as const;
+
+export type MessageKey = keyof typeof en;
